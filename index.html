@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="ms">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b0d10"><meta name="description" content="AMAR GOLD AI - live XAUT/USDT market signals">
+<link rel="manifest" href="manifest.webmanifest">
+<title>AMAR GOLD AI</title>
+<style>
+:root{color-scheme:dark;--bg:#090b0e;--panel:#14181e;--line:#282f39;--gold:#e6bd58;--muted:#9ba5b2;--green:#37d49a;--red:#ff6b6b}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(160deg,#15130d,#090b0e 38%);color:#f4f5f7;font:15px system-ui,-apple-system,Segoe UI,sans-serif}
+main{max-width:760px;margin:auto;padding:22px 16px 44px}.top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.logo{font-size:12px;letter-spacing:3px;color:var(--gold);font-weight:800}.sub{color:var(--muted);font-size:12px;margin-top:5px}
+h1{font-size:26px;margin:4px 0;color:var(--gold);letter-spacing:1px}.pill{border:1px solid #5b4922;color:var(--gold);padding:7px 10px;border-radius:99px;font-size:11px}
+.card{background:rgba(20,24,30,.96);border:1px solid var(--line);border-radius:18px;padding:17px;margin-top:14px;box-shadow:0 10px 30px #0004}
+.price{font-size:34px;font-weight:750;letter-spacing:-1px;margin:5px 0}.muted{color:var(--muted);font-size:12px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px}.signal{font-size:24px;font-weight:800;margin:7px 0}.wait{color:var(--gold)}.buy{color:var(--green)}.sell{color:var(--red)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:15px}.metric{background:#0e1116;border:1px solid #252c35;border-radius:12px;padding:12px}.metric small{display:block;color:var(--muted);font-size:11px}.metric b{display:block;font-size:17px;margin-top:5px;overflow-wrap:anywhere}
+button,select{background:#202630;border:1px solid #384250;color:#fff;border-radius:10px;padding:11px 13px;font:inherit}
+button{cursor:pointer}button.primary{background:linear-gradient(110deg,#b88a2c,#f0d17b);color:#17130a;border:0;font-weight:800}
+.controls{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}.controls select{flex:1;min-width:120px}
+.note{line-height:1.55;color:#c2c8d0;font-size:12px}.green{color:var(--green)}.red{color:var(--red)}
+footer{color:#7f8996;font-size:11px;line-height:1.55;margin:16px 2px}a{color:var(--gold)}
+#chart{width:100%;height:190px;display:block;margin-top:10px;background:#0e1116;border-radius:12px}
+hr{border:0;border-top:1px solid var(--line);margin:14px 0}
+@media(min-width:600px){main{padding-top:32px}.price{font-size:42px}}
+</style>
+</head>
+<body><main>
+<div class="top"><div><div class="logo">AMAR • TRADING TOOLS</div><h1>AMAR GOLD AI</h1><div class="sub">LIVE SIGNAL · BYBIT SPOT · XAUT/USDT</div></div><div class="pill" id="connection">MENYAMBUNG…</div></div>
+<section class="card">
+ <div class="row"><span class="muted">HARGA TERKINI · XAUT/USDT</span><span class="muted" id="updated">—</span></div>
+ <div class="price" id="price">—</div><div class="muted" id="change">Memuatkan data pasaran Bybit…</div>
+ <canvas id="chart" width="700" height="220"></canvas>
+ <div class="controls"><select id="interval"><option value="5">5 minit</option><option value="15" selected>15 minit</option><option value="60">1 jam</option><option value="240">4 jam</option></select><button class="primary" id="refresh">KEMAS KINI</button></div>
+</section>
+<section class="card">
+ <div class="row"><span class="muted">ISYARAT TEKNIKAL</span><span class="pill" id="mode">EMA 9/21 · RSI 14</span></div>
+ <div class="signal wait" id="signal">MENGANALISIS…</div><div class="note" id="reason">Mengambil candlestick XAUTUSDT daripada Bybit.</div>
+ <div class="grid">
+  <div class="metric"><small>ENTRY / RUJUKAN</small><b id="entry">—</b></div>
+  <div class="metric"><small>STOP LOSS</small><b id="sl">—</b></div>
+  <div class="metric"><small>TAKE PROFIT</small><b id="tp">—</b></div>
+  <div class="metric"><small>RSI (14)</small><b id="rsi">—</b></div>
+  <div class="metric"><small>EMA 9</small><b id="ema9">—</b></div>
+  <div class="metric"><small>EMA 21</small><b id="ema21">—</b></div>
+ </div>
+ <hr><div class="note" id="risk">Signal ialah analisis indikator, bukan jaminan keuntungan. Untuk Spot, sistem hanya mengesan peluang BUY atau WAIT/EXIT; ia tidak membuka posisi.</div>
+</section>
+<section class="card">
+ <div class="row"><b>STATUS SISTEM</b><span class="muted">Auto refresh 30 saat</span></div>
+ <p class="note" id="status">Menunggu data…</p>
+ <button id="install" style="display:none;width:100%">PASANG APLIKASI</button>
+</section>
+<footer>AMAR GOLD AI tidak memerlukan API key dan tidak boleh mengakses akaun Bybit. Tiada auto-trading. Data pasaran diperoleh daripada endpoint awam Bybit. Signal berdasarkan EMA 9/21, RSI 14 dan ATR 14 pada candle yang telah ditutup. Harga boleh berubah pantas; semak spread dan kecairan sebelum membuat keputusan. Bukan nasihat kewangan.</footer>
+</main>
+<script>
+const API='https://api.bybit.com';
+let timer=null, deferredPrompt=null, lastCandles=[];
+const $=id=>document.getElementById(id);
+const fmt=n=>Number.isFinite(n)?n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}):'—';
+const setStatus=t=>$('status').textContent=t;
+function ema(vals,p){let k=2/(p+1),e=vals[0];for(let i=1;i<vals.length;i++)e=vals[i]*k+e*(1-k);return e}
+function rsi(vals,p=14){let up=0,dn=0;for(let i=vals.length-p;i<vals.length;i++){let d=vals[i]-vals[i-1];if(d>0)up+=d;else dn-=d}if(dn===0)return 100;let rs=(up/p)/(dn/p);return 100-100/(1+rs)}
+function atr(cs,p=14){let tr=[];for(let i=1;i<cs.length;i++){let c=cs[i],prev=cs[i-1];tr.push(Math.max(c.h-c.l,Math.abs(c.h-prev.c),Math.abs(c.l-prev.c)))}return tr.slice(-p).reduce((a,b)=>a+b,0)/Math.min(p,tr.length)}
+function draw(cs){let c=$('chart'),x=c.getContext('2d'),w=c.width,h=c.height;x.clearRect(0,0,w,h);if(!cs.length)return;let lo=Math.min(...cs.map(a=>a.l)),hi=Math.max(...cs.map(a=>a.h)),pad=(hi-lo)*.12||1;lo-=pad;hi+=pad;let cw=w/cs.length;
+x.strokeStyle='#26303b';x.lineWidth=1;for(let i=1;i<4;i++){let y=h*i/4;x.beginPath();x.moveTo(0,y);x.lineTo(w,y);x.stroke()}
+cs.forEach((v,i)=>{let xx=i*cw+cw/2,oy=h-(v.o-lo)/(hi-lo)*h,cy=h-(v.c-lo)/(hi-lo)*h,hy=h-(v.h-lo)/(hi-lo)*h,ly=h-(v.l-lo)/(hi-lo)*h,col=v.c>=v.o?'#37d49a':'#ff6b6b';x.strokeStyle=col;x.fillStyle=col;x.beginPath();x.moveTo(xx,hy);x.lineTo(xx,ly);x.stroke();let bh=Math.max(2,Math.abs(cy-oy));x.fillRect(xx-cw*.28,Math.min(cy,oy),cw*.56,bh)})}
+async function load(){
+ $('connection').textContent='MENYAMBUNG…';setStatus('Mengambil data awam Bybit…');
+ try{
+  const iv=$('interval').value;
+  const [tr,kr]=await Promise.all([
+   fetch(API+'/v5/market/tickers?category=spot&symbol=XAUTUSDT',{cache:'no-store'}),
+   fetch(API+`/v5/market/kline?category=spot&symbol=XAUTUSDT&interval=${iv}&limit=120`,{cache:'no-store'})
+  ]);
+  if(!tr.ok||!kr.ok)throw Error('Sambungan API Bybit gagal ('+tr.status+'/'+kr.status+').');
+  const tj=await tr.json(),kj=await kr.json();
+  if(tj.retCode!==0||kj.retCode!==0)throw Error(tj.retMsg||kj.retMsg||'Simbol tidak tersedia pada API spot.');
+  const t=tj.result.list[0],rows=kj.result.list;
+  if(!t||!rows||rows.length<30)throw Error('Data candle tidak mencukupi untuk analisis.');
+  const price=+t.lastPrice,prev=+t.prevPrice24h,pct=(price-prev)/prev*100;
+  $('price').textContent=fmt(price)+' USDT';$('change').innerHTML=`24 jam: <span class="${pct>=0?'green':'red'}">${pct>=0?'+':''}${pct.toFixed(2)}%</span>`;
+  $('updated').textContent=new Date().toLocaleTimeString('ms-MY');
+  // Bybit returns newest first; omit current unfinished candle.
+  const cs=rows.slice(1).reverse().map(r=>({time:+r[0],o:+r[1],h:+r[2],l:+r[3],c:+r[4]}));
+  lastCandles=cs.slice(-50);draw(lastCandles);
+  const closes=cs.map(c=>c.c),e9=ema(closes.slice(-60),9),e21=ema(closes.slice(-80),21),rv=rsi(closes,14),av=atr(cs,14),last=closes[closes.length-1];
+  $('rsi').textContent=rv.toFixed(1);$('ema9').textContent=fmt(e9);$('ema21').textContent=fmt(e21);
+  let signal='WAIT / NO TRADE',cls='wait',why='Belum ada pengesahan arah yang cukup.';
+  let entry='—',sl='—',tp='—';
+  if(e9>e21 && last>e21 && rv>=52 && rv<=68){signal='BUY SETUP';cls='buy';why='EMA 9 di atas EMA 21, harga tutup di atas EMA 21 dan RSI berada dalam zon momentum positif. Tunggu pullback/semak harga sebelum entry.';entry=fmt(price);sl=fmt(price-1.5*av);tp=fmt(price+2.5*av)}
+  else if(e9<e21 && last<e21 && rv<48){signal='WAIT / EXIT';cls='sell';why='Momentum menurun: EMA 9 di bawah EMA 21 dan RSI lemah. Spot tidak menyokong short; elakkan BUY baharu.'}
+  $('signal').textContent=signal;$('signal').className='signal '+cls;$('reason').textContent=why;
+  $('entry').textContent=entry;$('sl').textContent=sl;$('tp').textContent=tp;
+  $('risk').textContent=signal==='BUY SETUP'?'Rujukan entry menggunakan harga ticker semasa; SL = 1.5 × ATR dan TP = 2.5 × ATR. Ini setup indikatif, bukan arahan automatik. Pastikan candle tutup dan spread munasabah.':'Tiada entry disyorkan sekarang. Tunggu setup yang lebih jelas; jangan paksa trade.';
+  $('connection').textContent='LIVE · BYBIT';$('connection').style.color='var(--green)';
+  setStatus(`Data berjaya dikemas kini. ${cs.length} candle tertutup dianalisis. Refresh seterusnya dalam 30 saat.`);
+ }catch(e){$('connection').textContent='OFFLINE / ERROR';$('connection').style.color='var(--red)';$('signal').textContent='DATA TIDAK SAH';$('signal').className='signal wait';$('reason').textContent=e.message;$('entry').textContent=$('sl').textContent=$('tp').textContent='—';setStatus('Semak internet, akses Bybit di rantau anda, dan status pasangan XAUT/USDT Spot. Tiada signal dikeluarkan tanpa data sah.')}
+}
+$('refresh').onclick=load;$('interval').onchange=load;
+load();timer=setInterval(load,30000);
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;$('install').style.display='block'});
+$('install').onclick=async()=>{if(!deferredPrompt)return;deferredPrompt.prompt();await deferredPrompt.userChoice;deferredPrompt=null;$('install').style.display='none'};
+if('serviceWorker'in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+</script></body></html>
